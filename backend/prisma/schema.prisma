@@ -1,0 +1,214 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ConsentStatus {
+  PENDING
+  APPROVED
+  DENIED
+  REVOKED
+  EXPIRED
+}
+
+enum SharingStatus {
+  ACTIVE
+  PAUSED
+  ENDED
+  EXPIRED
+}
+
+enum NotificationType {
+  GEOFENCE_ENTER
+  GEOFENCE_EXIT
+  SHARING_STARTED
+  SHARING_ENDED
+  SHARING_PAUSED
+  SHARING_RESUMED
+  PROXIMITY_DETECTED
+  EMERGENCY_ALERT
+}
+
+model User {
+  id                String   @id @default(uuid())
+  email             String   @unique
+  passwordHash      String
+  displayName       String
+  phoneNumber       String?
+  avatarUrl         String?
+  fcmToken          String?
+  pushSubscriptions Json?    @default("[]")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  lastSeen          DateTime @default(now())
+
+  sentShares      SharingSession[] @relation("ShareSender")
+  receivedShares  SharingSession[] @relation("ShareRecipient")
+  savedPlaces     SavedPlace[]
+  auditLogs       AuditLog[]       @relation("UserAuditLog")
+  notifications   Notification[]
+  locationHistory LocationUpdate[]
+  devices         Device[]
+  consents        Consent[]        @relation("UserConsent")
+  geofenceAlerts  GeofenceAlert[]  @relation("UserGeofenceAlert")
+}
+
+model SharingSession {
+  id          String        @id @default(uuid())
+  senderId    String
+  recipientId String
+  status      SharingStatus @default(ACTIVE)
+  startsAt    DateTime
+  endsAt      DateTime
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  isPaused    Boolean       @default(false)
+  pausedAt    DateTime?
+  blurRadius  Int           @default(0)
+  label       String?
+
+  sender          User             @relation("ShareSender", fields: [senderId], references: [id])
+  recipient       User             @relation("ShareRecipient", fields: [recipientId], references: [id])
+  consents        Consent[]
+  locationUpdates LocationUpdate[]
+  geofenceAlerts  GeofenceAlert[]
+  auditLogs       AuditLog[]       @relation("SharingAuditLog")
+  TemporaryPass   TemporaryPass[]
+
+  @@index([senderId, status])
+  @@index([recipientId, status])
+}
+
+model Consent {
+  id               String        @id @default(uuid())
+  sharingSessionId String
+  userId           String
+  status           ConsentStatus @default(PENDING)
+  grantedAt        DateTime?
+  expiresAt        DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  purpose          String?
+
+  sharingSession SharingSession @relation(fields: [sharingSessionId], references: [id], onDelete: Cascade)
+  user           User           @relation("UserConsent", fields: [userId], references: [id])
+}
+
+model SavedPlace {
+  id          String   @id @default(uuid())
+  userId      String
+  name        String
+  description String?
+  latitude    Float
+  longitude   Float
+  radius      Float    @default(100)
+  placeType   String   @default("custom")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user           User            @relation(fields: [userId], references: [id])
+  geofenceAlerts GeofenceAlert[]
+
+  @@index([userId])
+}
+
+model LocationUpdate {
+  id        String   @id @default(uuid())
+  sessionId String
+  userId    String
+  latitude  Float
+  longitude Float
+  accuracy  Float?
+  altitude  Float?
+  speed     Float?
+  heading   Float?
+  timestamp DateTime @default(now())
+  isBlurred Boolean  @default(false)
+
+  session SharingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User           @relation(fields: [userId], references: [id])
+
+  @@index([sessionId, timestamp])
+  @@index([userId, timestamp])
+}
+
+model GeofenceAlert {
+  id          String    @id @default(uuid())
+  sessionId   String
+  placeId     String
+  userId      String
+  alertType   String
+  triggeredAt DateTime  @default(now())
+  notifiedAt  DateTime?
+  isNotified  Boolean   @default(false)
+
+  session SharingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  place   SavedPlace     @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  user    User           @relation("UserGeofenceAlert", fields: [userId], references: [id])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  sessionId  String?
+  action     String
+  resource   String
+  resourceId String?
+  details    Json?
+  ipAddress  String?
+  userAgent  String?
+  timestamp  DateTime @default(now())
+
+  user           User?           @relation("UserAuditLog", fields: [userId], references: [id])
+  sharingSession SharingSession? @relation("SharingAuditLog", fields: [sessionId], references: [id])
+
+  @@index([userId, timestamp])
+  @@index([action, timestamp])
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  type      NotificationType
+  title     String
+  message   String
+  data      Json?
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, isRead])
+}
+
+model Device {
+  id          String   @id @default(uuid())
+  userId      String
+  deviceType  String
+  deviceToken String?
+  bleId       String?
+  lastSeen    DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model TemporaryPass {
+  id        String   @id @default(uuid())
+  sessionId String
+  token     String   @unique
+  expiresAt DateTime
+  maxUses   Int      @default(1)
+  usedCount Int      @default(0)
+  createdAt DateTime @default(now())
+
+  session SharingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+}

@@ -1,0 +1,67 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: locshare-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: locshare
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - locshare-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: locshare-redis
+    volumes:
+      - redisdata:/data
+    networks:
+      - locshare-network
+
+  backend:
+    build: ./backend
+    container_name: locshare-backend
+    ports:
+      - "4000:4000"
+    environment:
+      DATABASE_URL: "postgresql://postgres:password@locshare-postgres:5432/locshare?schema=public"
+      JWT_SECRET: "your-super-secret-jwt-key-change-this"
+      PORT: 4000
+      CLIENT_URL: "http://locashare.yourdomain.com:8080"
+      MAPBOX_ACCESS_TOKEN: ""
+      GOOGLE_MAPS_API_KEY: ""
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - locshare-network
+    restart: unless-stopped
+
+  web:
+    build: 
+      context: ./web
+      args:
+        REACT_APP_API_URL: "http://api.yourdomain.com:8080"
+        REACT_APP_MAPBOX_TOKEN: ""
+    container_name: locashare-web
+    ports:
+      - "8081:8081"
+    depends_on:
+      - backend
+    networks:
+      - locashare-network
+    restart: unless-stopped
+
+networks:
+  locshare-network:
+    driver: bridge
+
+volumes:
+  pgdata:
+  redisdata:

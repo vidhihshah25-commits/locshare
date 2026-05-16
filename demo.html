@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LocShare - Privacy-First Location Sharing</title>
+  <style>
+    * { margin:0; padding:0; box-sizing: border-box; }
+    body { 
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; 
+      background: #0f0f1a; 
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+    }
+    
+    /* Sidebar */
+    .sidebar {
+      width: 260px;
+      background: #1a1a2e;
+      border-right: 1px solid #2a2a4a;
+      padding: 30px 20px;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .logo { font-size: 24px; font-weight: 700; color: #667eea; margin-bottom: 40px; cursor: pointer; }
+    .nav-item {
+      padding: 12px 16px;
+      margin: 4px 0;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: #a0a0c0;
+      user-select: none;
+    }
+    .nav-item:hover { background: #2a2a4a; color: #e0e0e0; }
+    .nav-item.active { background: #667eea; color: white; }
+    .nav-item span { margin-right: 12px; }
+    .user-section {
+      margin-top: auto;
+      padding-top: 20px;
+      border-top: 1px solid #2a2a4a;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .user-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+    
+    /* Main Content */
+    .main {
+      margin-left: 260px;
+      flex: 1;
+      padding: 30px;
+      max-width: 1400px;
+      width: 100%;
+    }
+    
+    /* Pages */
+    .page { display: none; }
+    .page.active { display: block; }
+    
+    /* Header */
+    .page-header {
+      margin-bottom: 30px;
+    }
+    .page-header h1 { font-size: 32px; font-weight: 700; margin-bottom: 8px; }
+    .page-header p { color: #a0a0c0; font-size: 16px; }
+    
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    .stat-card {
+      background: #1a1a2e;
+      border-radius: 16px;
+      padding: 24px;
+      border: 1px solid #2a2a4a;
+      transition: transform 0.2s;
+    }
+    .stat-card:hover { transform: translateY(-2px); }
+    .stat-card h3 { font-size: 14px; color: #a0a0c0; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+    .stat-card .value { font-size: 32px; font-weight: 700; color: #667eea; }
+    .stat-card .label { font-size: 12px; color: #a0a0c0; margin-top: 4px; }
+    
+    /* Content Grid */
+    .content-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    .content-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+    .content-grid-2 { grid-template-columns: 1fr 1fr; }
+    
+    /* Cards */
+    .card { 
+      background: #1a1a2e; 
+      border-radius: 16px; 
+      padding: 24px; 
+      border: 1px solid #2a2a4a;
+      margin-bottom: 20px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .card-header h2 { font-size: 18px; font-weight: 600; }
+    
+    /* Buttons */
+    .btn { 
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+      color: white; 
+      border: none; 
+      padding: 10px 20px; 
+      border-radius: 8px; 
+      cursor: pointer; 
+      font-weight: 600;
+      transition: all 0.3s;
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+      font-size: 14px;
+    }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4); }
+    .btn-sm { padding: 8px 16px; font-size: 13px; }
+    .btn-danger { background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%); }
+    .btn-success { background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%); }
+    .btn-outline { 
+      background: transparent; 
+      border: 1px solid #667eea; 
+      color: #667eea;
+      box-shadow: none;
+    }
+    .btn-outline:hover { background: rgba(102, 126, 234, 0.1); }
+    
+    /* Status Badges */
+    .status { display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .status.active { background: rgba(46, 204, 113, 0.2); color: #2ecc71; }
+    .status.pending { background: rgba(243, 156, 18, 0.2); color: #f39c12; }
+    .status.ended { background: rgba(149, 165, 166, 0.2); color: #95a5a6; }
+    .status.paused { background: rgba(52, 152, 219, 0.2); color: #3498db; }
+    .status.approved { background: rgba(46, 204, 113, 0.2); color: #2ecc71; }
+    .status.denied { background: rgba(231, 76, 60, 0.2); color: #e74c3c; }
+    
+    /* List Items */
+    .list-item {
+      padding: 16px;
+      border-bottom: 1px solid #2a2a4a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .list-item:last-child { border-bottom: none; }
+    .list-item-content h4 { font-size: 15px; margin-bottom: 4px; }
+    .list-item-content p { font-size: 13px; color: #a0a0c0; }
+    
+    /* Map */
+    .map { 
+      width: 100%; 
+      height: 500px; 
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); 
+      border-radius: 16px; 
+      display: flex; 
+      align-items: center; 
+      justify-content: center;
+      border: 1px solid #2a2a4a;
+      position: relative;
+      overflow: hidden;
+    }
+    .map::before {
+      content: '';
+      position: absolute;
+      width: 200%;
+      height: 200%;
+      background: repeating-linear-gradient(0deg, transparent, transparent 20px, rgba(102, 126, 234, 0.05) 20px, rgba(102, 126, 234, 0.05) 21px),
+                  repeating-linear-gradient(90deg, transparent, transparent 20px, rgba(102, 126, 234, 0.05) 20px, rgba(102, 126, 234, 0.05) 21px);
+    }
+    
+    /* Notifications */
+    .notification {
+      padding: 16px;
+      border-left: 3px solid #667eea;
+      background: #0f0f1a;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .notification:hover { background: #2a2a4a; }
+    .notification.unread { border-left-color: #667eea; }
+    .notification.read { border-left-color: #2a2a4a; opacity: 0.7; }
+    .notification p { font-size: 14px; }
+    .notification small { color: #a0a0c0; font-size: 12px; }
+    .notification-actions { display: flex; gap: 8px; }
+    
+    /* Toggle Switch */
+    .toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #2a2a4a;
+    }
+    .toggle:last-child { border-bottom: none; }
+    .toggle-label { font-size: 14px; }
+    .switch {
+      position: relative;
+      width: 48px;
+      height: 24px;
+      background: #2a2a4a;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    .switch::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      background: white;
+      border-radius: 50%;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.3s;
+    }
+    .switch.active { background: #667eea; }
+    .switch.active::after { transform: translateX(24px); }
+    
+    /* Alert */
+    .alert { 
+      background: rgba(102, 126, 234, 0.1); 
+      border: 1px solid #667eea; 
+      padding: 16px; 
+      border-radius: 12px; 
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .alert-icon { font-size: 24px; }
+    
+    /* Forms */
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; margin-bottom: 8px; font-size: 14px; color: #a0a0c0; }
+    input, select, textarea { 
+      padding: 12px; 
+      border: 1px solid #2a2a4a; 
+      border-radius: 8px; 
+      width: 100%; 
+      background: #0f0f1a;
+      color: #e0e0e0;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1); }
+    textarea { resize: vertical; min-height: 80px; }
+    
+    /* Table */
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .table th {
+      text-align: left;
+      padding: 12px;
+      border-bottom: 2px solid #2a2a4a;
+      color: #a0a0c0;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .table td {
+      padding: 12px;
+      border-bottom: 1px solid #2a2a4a;
+      font-size: 14px;
+    }
+    .table tr:hover { background: #2a2a4a; }
+    
+    /* Place Card */
+    .place-card {
+      background: #0f0f1a;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      border: 1px solid #2a2a4a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .place-icon { font-size: 32px; margin-right: 16px; }
+    .place-info { flex: 1; }
+    .place-info h4 { font-size: 16px; margin-bottom: 4px; }
+    .place-info p { font-size: 13px; color: #a0a0c0; }
+    
+    /* Sharing Session */
+    .session-card {
+      background: #0f0f1a;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      border: 1px solid #2a2a4a;
+    }
+    .session-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .session-header h4 { font-size: 16px; }
+    .session-details {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .session-detail {
+      font-size: 13px;
+      color: #a0a0c0;
+    }
+    .session-detail strong { color: #e0e0e0; display: block; margin-top: 4px; }
+    .session-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    
+    /* Profile */
+    .profile-header {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      margin-bottom: 30px;
+    }
+    .profile-avatar {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      font-weight: 700;
+    }
+    .profile-info h2 { font-size: 24px; margin-bottom: 4px; }
+    .profile-info p { color: #a0a0c0; }
+    
+    /* Settings */
+    .settings-group {
+      margin-bottom: 30px;
+    }
+    .settings-group h3 {
+      font-size: 18px;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #2a2a4a;
+    }
+    
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.7);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal.active { display: flex; }
+    .modal-content {
+      background: #1a1a2e;
+      border-radius: 16px;
+      padding: 30px;
+      max-width: 500px;
+      width: 90%;
+      border: 1px solid #2a2a4a;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .modal-header h2 { font-size: 20px; }
+    .close-modal { cursor: pointer; font-size: 24px; color: #a0a0c0; }
+    
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background: #2ecc71;
+      color: white;
+      padding: 16px 24px;
+      border-radius: 8px;
+      display: none;
+      z-index: 2000;
+      font-weight: 600;
+    }
+    .toast.active { display: block; animation: slideIn 0.3s; }
+    @keyframes slideIn {
+      from { transform: translateX(400px); }
+      to { transform: translateX(0); }
+    }
+    
+    @media (max-width: 1024px) {
+      .content-grid { grid-template-columns: 1fr; }
+      .content-grid-3 { grid-template-columns: 1fr; }
+      .content-grid-2 { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .main { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="logo" onclick="showPage('dashboard')">📍 LocShare</div>
+    <div class="nav-item active" onclick="showPage('dashboard')"><span>📊</span> Dashboard</div>
+    <div class="nav-item" onclick="showPage('map')"><span>🗺️</span> Live Map</div>
+    <div class="nav-item" onclick="showPage('sharing')"><span>🔗</span> Sharing</div>
+    <div class="nav-item" onclick="showPage('places')"><span>📌</span> Places</div>
+    <div class="nav-item" onclick="showPage('notifications')"><span>🔔</span> Notifications</div>
+    <div class="nav-item" onclick="showPage('audit')"><span>📋</span> Audit Log</div>
+    <div class="nav-item" onclick="showPage('profile')"><span>👤</span> Profile</div>
+    <div class="nav-item" onclick="showPage('settings')"><span>⚙️</span> Settings</div>
+    
+    <div class="user-section">
+      <div class="user-avatar">D</div>
+      <div>
+        <p style="font-weight: 600; font-size: 14px;">Demo User</p>
+        <p style="font-size: 12px; color: #a0a0c0;">demo@locshare.com</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main">
+    <!-- Dashboard Page -->
+    <div id="page-dashboard" class="page active">
+      <div class="page-header">
+        <h1>Dashboard</h1>
+        <p>Privacy-first location sharing platform</p>
+      </div>
+
+      <div class="alert">
+        <span class="alert-icon">ℹ️</span>
+        <div>
+          <strong>Demo Mode</strong>
+          <p style="font-size: 13px; margin-top: 4px;">Interactive demo showcasing LocShare's modern UI/UX. Click around to explore!</p>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <h3>Active Shares</h3>
+          <div class="value">3</div>
+          <div class="label">2 outgoing, 1 incoming</div>
+        </div>
+        <div class="stat-card">
+          <h3>Saved Places</h3>
+          <div class="value">5</div>
+          <div class="label">Home, Office, Gym, etc.</div>
+        </div>
+        <div class="stat-card">
+          <h3>Notifications</h3>
+          <div class="value">5</div>
+          <div class="label">3 unread</div>
+        </div>
+        <div class="stat-card">
+          <h3>Privacy Score</h3>
+          <div class="value">100%</div>
+          <div class="label">All controls active</div>
+        </div>
+      </div>
+
+      <div class="content-grid">
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <h2>🗺️ Live Map Overview</h2>
+              <button class="btn btn-sm" onclick="showPage('map')">View Full Map</button>
+            </div>
+            <div class="map" style="height: 300px;">
+              <div style="text-align: center; z-index: 1;">
+                <p style="font-size: 18px; margin-bottom: 8px;">📍 Active Sessions</p>
+                <p style="color: #a0a0c0; font-size: 14px;">3 people sharing location</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>🔗 Recent Sharing Activity</h2>
+              <button class="btn btn-sm btn-success" onclick="openModal('shareModal')">+ New Share</button>
+            </div>
+            <div class="session-card">
+              <div class="session-header">
+                <h4>📍 Sharing with John Doe</h4>
+                <span class="status active">Active</span>
+              </div>
+              <div class="session-details">
+                <div class="session-detail">Duration<span><strong>2 hrs remaining</strong></span></div>
+                <div class="session-detail">Location<span><strong>Current: Home</strong></span></div>
+                <div class="session-detail">Permissions<span><strong>View only</strong></span></div>
+              </div>
+              <div class="session-actions">
+                <button class="btn btn-sm btn-outline" onclick="showToast('Sharing paused')">⏸️ Pause</button>
+                <button class="btn btn-sm btn-danger" onclick="showToast('Sharing ended')">⏹️ End</button>
+              </div>
+            </div>
+            <div class="session-card">
+              <div class="session-header">
+                <h4>📍 Sharing with Sarah Smith</h4>
+                <span class="status paused">Paused</span>
+              </div>
+              <div class="session-details">
+                <div class="session-detail">Duration<span><strong>5 hrs remaining</strong></span></div>
+                <div class="session-detail">Location<span><strong>Last: Office</strong></span></div>
+                <div class="session-detail">Permissions<span><strong>Full access</strong></span></div>
+              </div>
+              <div class="session-actions">
+                <button class="btn btn-sm btn-success" onclick="showToast('Sharing resumed')">▶️ Resume</button>
+                <button class="btn btn-sm btn-danger" onclick="showToast('Sharing ended')">⏹️ End</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card" style="margin-bottom: 20px;">
+            <div class="card-header">
+              <h2>📌 Saved Places</h2>
+              <button class="btn btn-sm" onclick="showPage('places')">View All</button>
+            </div>
+            <div class="list-item">
+              <div class="list-item-content">
+                <h4>🏠 Home</h4>
+                <p>51.5074, -0.1278</p>
+              </div>
+              <span class="status active">Active</span>
+            </div>
+            <div class="list-item">
+              <div class="list-item-content">
+                <h4>🏢 Office</h4>
+                <p>51.5155, -0.1425</p>
+              </div>
+              <span class="status active">Active</span>
+            </div>
+            <div class="list-item">
+              <div class="list-item-content">
+                <h4>🏋️ Gym</h4>
+                <p>51.5200, -0.1300</p>
+              </div>
+              <span class="status active">Active</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>🔐 Quick Privacy Controls</h2>
+            </div>
+            <div class="toggle">
+              <span class="toggle-label">📍 Location Sharing</span>
+              <div class="switch active" onclick="this.classList.toggle('active'); showToast('Location sharing ' + (this.classList.contains('active') ? 'enabled' : 'disabled'))"></div>
+            </div>
+            <div class="toggle">
+              <span class="toggle-label">🔔 Geofence Alerts</span>
+              <div class="switch active" onclick="this.classList.toggle('active')"></div>
+            </div>
+            <div class="toggle">
+              <span class="toggle-label">🔒 Blur Location</span>
+              <div class="switch" onclick="this.classList.toggle('active')"></div>
+            </div>
+            <div class="toggle">
+              <span class="toggle-label">📊 Audit Logging</span>
+              <div class="switch active" onclick="this.classList.toggle('active')"></div>
+            </div>
+            <button class="btn btn-danger btn-sm" style="width: 100%; margin-top: 16px;" onclick="showToast('All sharing paused')">⏸️ Pause All Sharing</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Map Page -->
+    <div id="page-map" class="page">
+      <div class="page-header">
+        <h1>🗺️ Live Map</h1>
+        <p>Real-time location tracking with privacy controls</p>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 300px; gap: 20px;">
+        <div>
+          <div class="map" style="height: 600px;">
+            <div style="text-align: center; z-index: 1;">
+              <h3 style="font-size: 24px; margin-bottom: 16px;">Interactive Map View</h3>
+              <p style="color: #a0a0c0; margin-bottom: 8px;">Mapbox GL JS integration ready</p>
+              <div style="background: #0f0f1a; padding: 16px; border-radius: 8px; margin-top: 20px; text-align: left;">
+                <p style="font-size: 14px; margin-bottom: 8px;">📍 <strong>Active Sessions:</strong> 3</p>
+                <p style="font-size: 14px; margin-bottom: 8px;">🟢 <strong>John Doe</strong> - Home (2 min ago)</p>
+                <p style="font-size: 14px; margin-bottom: 8px;">🟡 <strong>Sarah Smith</strong> - Office (15 min ago)</p>
+                <p style="font-size: 14px;">🔴 <strong>Mike Johnson</strong> - Gym (1 hr ago)</p>
+              </div>
+            </div>
+          </div>
+          <div style="display: flex; gap: 12px; margin-top: 16px;">
+            <button class="btn btn-sm" onclick="showToast('Map view: Satellite')">🛰️ Satellite</button>
+            <button class="btn btn-sm btn-outline" onclick="showToast('Map view: Standard')">🗺️ Standard</button>
+            <button class="btn btn-sm btn-outline" onclick="showToast('Map view: Terrain')">⛰️ Terrain</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <h2 style="font-size: 18px; margin-bottom: 16px;">Active Sessions</h2>
+            <div class="list-item" style="padding: 12px;">
+              <div class="list-item-content">
+                <h4>🟢 John Doe</h4>
+                <p>Home • 2 min ago</p>
+              </div>
+              <button class="btn btn-sm btn-outline" onclick="showToast('Centered on John')">📍</button>
+            </div>
+            <div class="list-item" style="padding: 12px;">
+              <div class="list-item-content">
+                <h4>🟡 Sarah Smith</h4>
+                <p>Office • 15 min ago</p>
+              </div>
+              <button class="btn btn-sm btn-outline" onclick="showToast('Centered on Sarah')">📍</button>
+            </div>
+            <div class="list-item" style="padding: 12px;">
+              <div class="list-item-content">
+                <h4>🔴 Mike Johnson</h4>
+                <p>Gym • 1 hr ago</p>
+              </div>
+              <button class="btn btn-sm btn-outline" onclick="showToast('Centered on Mike')">📍</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 style="font-size: 18px; margin-bottom: 16px;">Geofence Alerts</h2>
+            <div class="notification unread" style="padding: 12px;">
+              <div>
+                <p style="font-size: 13px;">⚠️ John entered <strong>Home</strong></p>
+                <small>2 minutes ago</small>
+              </div>
+            </div>
+            <div class="notification" style="padding: 12px;">
+              <div>
+                <p style="font-size: 13px;">✅ Sarah left <strong>Office</strong></p>
+                <small>15 minutes ago</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sharing Page -->
+    <div id="page-sharing" class="page">
+      <div class="page-header">
+        <h1>🔗 Location Sharing</h1>
+        <p>Manage your active and pending sharing sessions</p>
+      </div>
+
+      <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+        <button class="btn btn-success" onclick="openModal('shareModal')">+ New Sharing Session</button>
+        <button class="btn btn-outline" onclick="showToast('Showing all sessions')">All</button>
+        <button class="btn btn-outline" onclick="showToast('Showing active only')">Active</button>
+        <button class="btn btn-outline" onclick="showToast('Showing pending only')">Pending</button>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size: 18px; margin-bottom: 16px;">Outgoing Shares</h2>
+        
+        <div class="session-card">
+          <div class="session-header">
+            <div>
+              <h4>📍 Sharing with John Doe</h4>
+              <p style="font-size: 13px; color: #a0a0c0;">john@example.com</p>
+            </div>
+            <span class="status active">Active</span>
+          </div>
+          <div class="session-details">
+            <div class="session-detail">Time Remaining<span><strong>2 hours</strong></span></div>
+            <div class="session-detail">Current Location<span><strong>Home</strong></span></div>
+            <div class="session-detail">Blur Radius<span><strong>0m (exact)</strong></span></div>
+            <div class="session-detail">Permissions<span><strong>View location</strong></span></div>
+          </div>
+          <div class="session-actions">
+            <button class="btn btn-sm btn-outline" onclick="showToast('Location history opened')">📊 History</button>
+            <button class="btn btn-sm btn-outline" onclick="this.innerHTML='▶️ Resume'; showToast('Sharing resumed')">⏸️ Pause</button>
+            <button class="btn btn-sm btn-danger" onclick="showToast('Sharing ended')">⏹️ End Session</button>
+          </div>
+        </div>
+
+        <div class="session-card">
+          <div class="session-header">
+            <div>
+              <h4>📍 Sharing with Sarah Smith</h4>
+              <p style="font-size: 13px; color: #a0a0c0;">sarah@example.com</p>
+            </div>
+            <span class="status paused">Paused</span>
+          </div>
+          <div class="session-details">
+            <div class="session-detail">Time Remaining<span><strong>5 hours</strong></span></div>
+            <div class="session-detail">Last Location<span><strong>Office (15 min ago)</strong></span></div>
+            <div class="session-detail">Blur Radius<span><strong>100m</strong></span></div>
+            <div class="session-detail">Permissions<span><strong>Full access</strong></span></div>
+          </div>
+          <div class="session-actions">
+            <button class="btn btn-sm btn-outline" onclick="showToast('Location history opened')">📊 History</button>
+            <button class="btn btn-sm btn-success" onclick="this.innerHTML='⏸️ Pause'; showToast('Sharing resumed')">▶️ Resume</button>
+            <button class="btn btn-sm btn-danger" onclick="showToast('Sharing ended')">⏹️ End Session</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size: 18px; margin-bottom: 16px;">Incoming Shares</h2>
+        
+        <div class="session-card">
+          <div class="session-header">
+            <div>
+              <h4>📍 Mike Johnson is sharing with you</h4>
+              <p style="font-size: 13px; color: #a0a0c0;">mike@example.com</p>
+            </div>
+            <span class="status active">Active</span>
+          </div>
+          <div class="session-details">
+            <div class="session-detail">Time Remaining<span><strong>3 hours</strong></span></div>
+            <div class="session-detail">Current Location<span><strong>Gym</strong></span></div>
+            <div class="session-detail">Update Frequency<span><strong>Every 5 min</strong></span></div>
+          </div>
+          <div class="session-actions">
+            <button class="btn btn-sm btn-outline" onclick="showToast('Location history opened')">📊 View History</button>
+            <button class="btn btn-sm btn-outline" onclick="showToast('Sharing revoked')">🚫 Revoke Access</button>
+          </div>
+        </div>
+
+        <div class="session-card">
+          <div class="session-header">
+            <div>
+              <h4>📍 Pending request from Emily Davis</h4>
+              <p style="font-size: 13px; color: #a0a0c0;">emily@example.com</p>
+            </div>
+            <span class="status pending">Pending</span>
+          </div>
+          <div class="session-details">
+            <div class="session-detail">Requested Duration<span><strong>2 hours</strong></span></div>
+            <div class="session-detail">Requested Permissions<span><strong>View location</strong></span></div>
+          </div>
+          <div class="session-actions">
+            <button class="btn btn-sm btn-success" onclick="showToast('Request approved')">✅ Approve</button>
+            <button class="btn btn-sm btn-danger" onclick="showToast('Request denied')">❌ Deny</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size: 18px; margin-bottom: 16px;">Temporary Passes</h2>
+        <p style="color: #a0a0c0; margin-bottom: 16px;">Generate time-limited tokens for temporary sharing</p>
+        <button class="btn btn-outline" onclick="openModal('passModal')">🎫 Generate Temporary Pass</button>
+      </div>
+    </div>
+
+    <!-- Places Page -->
+    <div id="page-places" class="page">
+      <div class="page-header">
+        <h1>📌 Saved Places</h1>
+        <p>Manage your saved locations and geofence alerts</p>
+      </div>
+
+      <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+        <button class="btn btn-success" onclick="openModal('placeModal')">+ Add New Place</button>
+        <button class="btn btn-outline" onclick="showToast('Show all places')">All</button>
+        <button class="btn btn-outline" onclick="showToast('Show home places')">🏠 Home</button>
+        <button class="btn btn-outline" onclick="showToast('Show work places')">🏢 Work</button>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <div class="place-card">
+          <div style="display: flex; align-items: center;">
+            <span class="place-icon">🏠</span>
+            <div class="place-info">
+              <h4>Home</h4>
+              <p>51.5074, -0.1278 • Radius: 100m</p>
+            </div>
+          </div>
+          <div>
+            <span class="status active">Active</span>
+            <button class="btn btn-sm btn-outline" style="margin-left: 8px;" onclick="showToast('Place edited')">✏️</button>
+          </div>
+        </div>
+
+        <div class="place-card">
+          <div style="display: flex; align-items: center;">
+            <span class="place-icon">🏢</span>
+            <div class="place-info">
+              <h4>Office</h4>
+              <p>51.5155, -0.1425 • Radius: 200m</p>
+            </div>
+          </div>
+          <div>
+            <span class="status active">Active</span>
+            <button class="btn btn-sm btn-outline" style="margin-left: 8px;" onclick="showToast('Place edited')">✏️</button>
+          </div>
+        </div>
+
+        <div class="place-card">
+          <div style="display: flex; align-items: center;">
+            <span class="place-icon">🏋️</span>
+            <div class="place-info">
+              <h4>Gym</h4>
+              <p>51.5200, -0.1300 • Radius: 150m</p>
+            </div>
+          </div>
+          <div>
+            <span class="status active">Active</span>
+            <button class="btn btn-sm btn-outline" style="margin-left: 8px;" onclick="showToast('Place edited')">✏️</button>
+          </div>
+        </div>
+
+        <div class="place-card">
+          <div style="display: flex; align-items: center;">
+            <span class="place-icon">☕</span>
+            <div class="place-info">
+              <h4>Favorite Cafe</h4>
+              <p>51.5120, -0.1350 • Radius: 50m</p>
+            </div>
+          </div>
+          <div>
+            <span class="status active">Active</span>
+            <button class="btn btn-sm btn-outline" style="margin-left: 8px;" onclick="showToast('Place edited')">✏️</button>
+          </div>
+        </div>
+
+        <div class="place-card">
+          <div style="display: flex; align-items: center;">
+            <span class="place-icon">🛒</span>
+            <div class="place-info">
+              <h4>Grocery Store</h4>
+              <p>51.5050, -0.1200 • Radius: 100m</p>
+            </div>
+          </div>
+          <div>
+            <span class="status active">Active</span>
+            <button class="btn btn-sm btn-outline" style="margin-left: 8px;" onclick="showToast('Place edited')">✏️</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 20px;">
+        <h2 style="font-size: 18px; margin-bottom: 16px;">Geofence Alerts Setup</h2>
+        <p style="color: #a0a0c0; margin-bottom: 16px;">Get notified when people enter or exit your saved places</p>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Place</th>
+              <th>Alert Type</th>
+              <th>Recipients</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>🏠 Home</td>
+              <td>Enter + Exit</td>
+              <td>John, Sarah</td>
+              <td><span class="status active">Active</span></td>
+              <td><button class="btn btn-sm btn-outline" onclick="showToast('Alert settings updated')">Edit</button></td>
+            </tr>
+            <tr>
+              <td>🏢 Office</td>
+              <td>Enter only</td>
+              <td>Mike</td>
+              <td><span class="status active">Active</span></td>
+              <td><button class="btn btn-sm btn-outline" onclick="showToast('Alert settings updated')">Edit</button></td>
+            </tr>
+            <tr>
+              <td>🏋️ Gym</td>
+              <td>Enter + Exit</td>
+              <td>All contacts</td>
+              <td><span class="status paused">Paused</span></td>
+              <td><button class="btn btn-sm btn-outline" onclick="showToast('Alert settings updated')">Edit</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Notifications Page -->
+    <div id="page-notifications" class="page">
+      <div class="page-header">
+        <h1>🔔 Notifications</h1>
+        <p>Stay updated with location sharing activity</p>
+      </div>
+
+      <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+        <button class="btn btn-outline" onclick="showToast('All notifications shown')">All</button>
+        <button class="btn btn-outline" onclick="showToast('Unread only shown')">Unread (3)</button>
+        <button class="btn btn-outline" onclick="showToast('Geofence alerts shown')">Geofence</button>
+        <button class="btn btn-outline" onclick="showToast('Sharing alerts shown')">Sharing</button>
+        <button class="btn btn-sm" style="margin-left: auto;" onclick="showToast('All marked as read')">Mark All Read</button>
+      </div>
+
+      <div class="notification unread" onclick="this.classList.remove('unread'); this.classList.add('read'); showToast('Notification marked as read')">
+        <div>
+          <p><strong>⚠️ Geofence Alert</strong> - John entered "Home"</p>
+          <small>2 minutes ago</small>
+        </div>
+        <div class="notification-actions">
+          <button class="btn btn-sm btn-outline" onclick="event.stopPropagation(); showToast('Location opened')">📍 View</button>
+        </div>
+      </div>
+
+      <div class="notification unread" onclick="this.classList.remove('unread'); this.classList.add('read'); showToast('Notification marked as read')">
+        <div>
+          <p><strong>✅ Sharing Started</strong> - Sarah started sharing with you</p>
+          <small>15 minutes ago</small>
+        </div>
+        <div class="notification-actions">
+          <button class="btn btn-sm btn-outline" onclick="event.stopPropagation(); showToast('Session opened')">🔗 View</button>
+        </div>
+      </div>
+
+      <div class="notification unread" onclick="this.classList.remove('unread'); this.classList.add('read'); showToast('Notification marked as read')">
+        <div>
+          <p><strong>📍 Location Update</strong> - Mike is at the Gym</p>
+          <small>1 hour ago</small>
+        </div>
+        <div class="notification-actions">
+          <button class="btn btn-sm btn-outline" onclick="event.stopPropagation(); showToast('Location opened')">📍 View</button>
+        </div>
+      </div>
+
+      <div class="notification read" onclick="showToast('Notification details opened')">
+        <div>
+          <p><strong>⏸️ Sharing Paused</strong> - You paused sharing with Sarah</p>
+          <small>2 hours ago</small>
+        </div>
+      </div>
+
+      <div class="notification read" onclick="showToast('Notification details opened')">
+        <div>
+          <p><strong>🚫 Access Revoked</strong> - Emily's request was denied</p>
+          <small>3 hours ago</small>
+        </div>
+      </div>
+
+      <div class="notification read" onclick="showToast('Notification details opened')">
+        <div>
+          <p><strong>🎫 Temporary Pass Used</strong> - Pass #1234 was used</p>
+          <small>5 hours ago</small>
+        </div>
+      </div>
+
+      <div class="notification read" onclick="showToast('Notification details opened')">
+        <div>
+          <p><strong>✅ Sharing Resumed</strong> - Sharing with John resumed</p>
+          <small>Yesterday</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Audit Log Page -->
+    <div id="page-audit" class="page">
+      <div class="page-header">
+        <h1>📋 Audit Log</h1>
+        <p>Complete history of all location access and actions</p>
+      </div>
+
+      <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+        <button class="btn btn-outline" onclick="showToast('Exporting audit log...')">📥 Export Log</button>
+        <button class="btn btn-outline" onclick="showToast('Filter: All activities')">All</button>
+        <button class="btn btn-outline" onclick="showToast('Filter: Location access')">Location Access</button>
+        <button class="btn btn-outline" onclick="showToast('Filter: Permission changes')">Permissions</button>
+        <button class="btn btn-outline" onclick="showToast('Filter: Sharing sessions')">Sessions</button>
+      </div>
+
+      <div class="card">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Action</th>
+              <th>Resource</th>
+              <th>Details</th>
+              <th>IP Address</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>2024-01-15 10:30:25</td>
+              <td><span class="status active">Location Accessed</span></td>
+              <td>Home (51.5074, -0.1278)</td>
+              <td>Viewed by John Doe</td>
+              <td>192.168.1.105</td>
+            </tr>
+            <tr>
+              <td>2024-01-15 10:25:12</td>
+              <td><span class="status approved">Consent Granted</span></td>
+              <td>Sharing Session #123</td>
+              <td>Approved request from Sarah</td>
+              <td>192.168.1.105</td>
+            </tr>
+            <tr>
+              <td>2024-01-15 10:15:45</td>
+              <td><span class="status active">Geofence Alert</span></td>
+              <td>Office Geofence</td>
+              <td>User entered Office</td>
+              <td>192.168.1.105</td>
+            </tr>
+            <tr>
+              <td>2024-01-15 10:00:33</td>
+              <td><span class="status active">Sharing Started</span></td>
+              <td>Session #456</td>
+              <td>Sharing with Mike Johnson</td>
+              <td>192.168.1.105</td>
+            </tr>
+            <tr>
+              <td>2024-01-15 09:45:20</td>
+              <td><span class="status paused">Sharing Paused</span></td>
+              <td>Session #123</td>
+              <td>Paused by user</td>
+              <td>192.168.1.105</td>
+            </tr>
+            <tr>
+              <td>2024-01-15 09:30:15</td>
+              <td><span class="status denied">Request Denied</span></td>
+              <td>Request #789</td>
+              <td>Denied request from Emily</td>
+              <td>192.168.1.105</td>
+            </tr>
+            <tr>
+              <td>2024-01-15 09:15:00</td>
+              <td><span class="status active">Login</span></td>
+              <td>User Account</td>
+              <td>Successful login</td>
+              <td>192.168.1.105</td>
+            </tr>
+            <tr>
+              <td>2024-01-15 09:00:10</td>
+              <td><span class="status active">Place Added</span></td>
+              <td>New Place: Gym</td>
+              <td>Added Gym location</td>
+              <td>192.168.1.105</td>
+            </tr>
+            <tr>
+              <td>2024-01-15 08:45:55</td>
+              <td><span class="status active">Settings Changed</span></td>
+              <td>Privacy Settings</td>
+              <td>Blur radius updated to 100m</td>
+              <td>192.168.1.105</td>
+            </tr>
+            <tr>
+              <td>2024-01-15 08:30:40</td>
+              <td><span class="status active">Temporary Pass</span></td>
+              <td>Pass #1234</td>
+              <td>Generated 2-hour pass</td>
+              <td>192.168.1.105</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="display: flex; justify-content: center; gap: 8px; margin-top: 20px;">
+          <button class="btn btn-sm btn-outline" onclick="showToast('Previous page')">← Previous</button>
+          <button class="btn btn-sm" style="background: #667eea;">1</button>
+          <button class="btn btn-sm btn-outline" onclick="showToast('Page 2')">2</button>
+          <button class="btn btn-sm btn-outline" onclick="showToast('Page 3')">3</button>
+          <button class="btn btn-sm btn-outline" onclick="showToast('Next page')">Next →</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size: 18px; margin-bottom: 16px;">Audit Summary</h2>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;">
+          <div style="text-align: center; padding: 16px; background: #0f0f1a; border-radius: 8px;">
+            <div style="font-size: 24px; font-weight: 700; color: #667eea;">156</div>
+            <div style="font-size: 12px; color: #a0a0c0;">Total Events</div>
+          </div>
+          <div style="text-align: center; padding: 16px; background: #0f0f1a; border-radius: 8px;">
+            <div style="font-size: 24px; font-weight: 700; color: #2ecc71;">89</div>
+            <div style="font-size: 12px; color: #a0a0c0;">Location Access</div>
+          </div>
+          <div style="text-align: center; padding: 16px; background: #0f0f1a; border-radius: 8px;">
+            <div style="font-size: 24px; font-weight: 700; color: #f39c12;">34</div>
+            <div style="font-size: 12px; color: #a0a0c0;">Permission Changes</div>
+          </div>
+          <div style="text-align: center; padding: 16px; background: #0f0f1a; border-radius: 8px;">
+            <div style="font-size: 24px; font-weight: 700; color: #e74c3c;">12</div>
+            <div style="font-size: 12px; color: #a0a0c0;">Denied Access</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Profile Page -->
+    <div id="page-profile" class="page">
+      <div class="page-header">
+        <h1>👤 Profile</h1>
+        <p>Manage your account and personal information</p>
+      </div>
+
+      <div class="profile-header">
+        <div class="profile-avatar">D</div>
+        <div class="profile-info">
+          <h2>Demo User</h2>
+          <p>demo@locshare.com</p>
+          <p style="font-size: 13px; color: #a0a0c0; margin-top: 4px;">Member since January 2024</p>
+        </div>
+        <button class="btn" onclick="showToast('Profile photo updated')">📷 Change Photo</button>
+      </div>
+
+      <div class="content-grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2>Personal Information</h2>
+            <button class="btn btn-sm" onclick="showToast('Profile updated')">Save Changes</button>
+          </div>
+          <div class="form-group">
+            <label>Display Name</label>
+            <input type="text" value="Demo User" id="displayName">
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" value="demo@locshare.com" id="email">
+          </div>
+          <div class="form-group">
+            <label>Phone Number</label>
+            <input type="tel" value="+1 (234) 567-890" id="phone">
+          </div>
+          <div class="form-group">
+            <label>Bio</label>
+            <textarea id="bio" placeholder="Tell others about yourself...">Privacy enthusiast who loves sharing location responsibly!</textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Account Statistics</h2>
+          </div>
+          <div style="display: grid; gap: 16px;">
+            <div style="padding: 16px; background: #0f0f1a; border-radius: 8px;">
+              <div style="font-size: 13px; color: #a0a0c0;">Total Shares</div>
+              <div style="font-size: 28px; font-weight: 700; color: #667eea;">47</div>
+            </div>
+            <div style="padding: 16px; background: #0f0f1a; border-radius: 8px;">
+              <div style="font-size: 13px; color: #a0a0c0;">Active Now</div>
+              <div style="font-size: 28px; font-weight: 700; color: #2ecc71;">3</div>
+            </div>
+            <div style="padding: 16px; background: #0f0f1a; border-radius: 8px;">
+              <div style="font-size: 13px; color: #a0a0c0;">Saved Places</div>
+              <div style="font-size: 28px; font-weight: 700; color: #f39c12;">5</div>
+            </div>
+            <div style="padding: 16px; background: #0f0f1a; border-radius: 8px;">
+              <div style="font-size: 13px; color: #a0a0c0;">Privacy Score</div>
+              <div style="font-size: 28px; font-weight: 700; color: #e74c3c;">100%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="content-grid-2" style="margin-top: 20px;">
+        <div class="card">
+          <div class="card-header">
+            <h2>Connected Devices</h2>
+            <button class="btn btn-sm btn-outline" onclick="showToast('Device added')">+ Add Device</button>
+          </div>
+          <div class="list-item">
+            <div class="list-item-content">
+              <h4>📱 iPhone 15 Pro</h4>
+              <p>Last seen: 2 min ago • iOS 17.2</p>
+            </div>
+            <span class="status active">Active</span>
+          </div>
+          <div class="list-item">
+            <div class="list-item-content">
+              <h4>💻 MacBook Pro</h4>
+              <p>Last seen: 1 hour ago • macOS 14.1</p>
+            </div>
+            <span class="status active">Active</span>
+          </div>
+          <div class="list-item">
+            <div class="list-item-content">
+              <h4>📱 iPad Air</h4>
+              <p>Last seen: 3 hours ago • iPadOS 17.2</p>
+            </div>
+            <span class="status ended">Inactive</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Emergency Contacts</h2>
+            <button class="btn btn-sm btn-outline" onclick="showToast('Contact added')">+ Add</button>
+          </div>
+          <div class="list-item">
+            <div class="list-item-content">
+              <h4>👤 John Doe</h4>
+              <p>john@example.com • +1 (234) 567-890</p>
+            </div>
+            <button class="btn btn-sm btn-outline" onclick="showToast('Contact removed')">Remove</button>
+          </div>
+          <div class="list-item">
+            <div class="list-item-content">
+              <h4>👤 Sarah Smith</h4>
+              <p>sarah@example.com • +1 (345) 678-901</p>
+            </div>
+            <button class="btn btn-sm btn-outline" onclick="showToast('Contact removed')">Remove</button>
+          </div>
+          <p style="font-size: 13px; color: #a0a0c0; margin-top: 12px;">Emergency contacts can always see your location, even when sharing is paused.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Page -->
+    <div id="page-settings" class="page">
+      <div class="page-header">
+        <h1>⚙️ Settings</h1>
+        <p>Configure your privacy and notification preferences</p>
+      </div>
+
+      <div class="settings-group">
+        <h3>🔐 Privacy Settings</h3>
+        <div class="card">
+          <div class="toggle">
+            <div>
+              <span class="toggle-label">📍 Location Sharing</span>
+              <p style="font-size: 12px; color: #a0a0c0;">Allow others to request your location</p>
+            </div>
+            <div class="switch active" onclick="this.classList.toggle('active')"></div>
+          </div>
+          <div class="toggle">
+            <div>
+              <span class="toggle-label">🔒 Blur Location by Default</span>
+              <p style="font-size: 12px; color: #a0a0c0;">Add random offset to hide exact location</p>
+            </div>
+            <div class="switch" onclick="this.classList.toggle('active')"></div>
+          </div>
+          <div class="toggle">
+            <div>
+              <span class="toggle-label">📊 Audit Logging</span>
+              <p style="font-size: 12px; color: #a0a0c0;">Keep record of all location access</p>
+            </div>
+            <div class="switch active" onclick="this.classList.toggle('active')"></div>
+          </div>
+          <div class="toggle">
+            <div>
+              <span class="toggle-label">🕐 Auto-Delete History</span>
+              <p style="font-size: 12px; color: #a0a0c0;">Automatically delete location history after 30 days</p>
+            </div>
+            <div class="switch active" onclick="this.classList.toggle('active')"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <h3>🔔 Notification Settings</h3>
+        <div class="card">
+          <div class="toggle">
+            <div>
+              <span class="toggle-label">⚠️ Geofence Alerts</span>
+              <p style="font-size: 12px; color: #a0a0c0;">Get notified when entering/exiting places</p>
+            </div>
+            <div class="switch active" onclick="this.classList.toggle('active')"></div>
+          </div>
+          <div class="toggle">
+            <div>
+              <span class="toggle-label">📍 Location Updates</span>
+              <p style="font-size: 12px; color: #a0a0c0;">Receive notifications for location changes</p>
+            </div>
+            <div class="switch active" onclick="this.classList.toggle('active')"></div>
+          </div>
+          <div class="toggle">
+            <div>
+              <span class="toggle-label">🔗 Sharing Requests</span>
+              <p style="font-size: 12px; color: #a0a0c0;">Get notified of new sharing requests</p>
+            </div>
+            <div class="switch active" onclick="this.classList.toggle('active')"></div>
+          </div>
+          <div class="toggle">
+            <div>
+              <span class="toggle-label">📧 Email Notifications</span>
+              <p style="font-size: 12px; color: #a0a0c0;">Receive notifications via email</p>
+            </div>
+            <div class="switch" onclick="this.classList.toggle('active')"></div>
+          </div>
+          <div class="toggle">
+            <div>
+              <span class="toggle-label">📱 Push Notifications</span>
+              <p style="font-size: 12px; color: #a0a0c0;">Receive push notifications on devices</p>
+            </div>
+            <div class="switch active" onclick="this.classList.toggle('active')"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <h3>🗺️ Map Settings</h3>
+        <div class="card">
+          <div class="form-group">
+            <label>Default Map Style</label>
+            <select>
+              <option>Standard (Light)</option>
+              <option>Dark Mode</option>
+              <option>Satellite</option>
+              <option>Terrain</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Default Zoom Level</label>
+            <select>
+              <option>City Level</option>
+              <option selected>Neighborhood</option>
+              <option>Street Level</option>
+            </select>
+          </div>
+          <div class="toggle">
+            <div>
+              <span class="toggle-label">📍 Show My Location</span>
+              <p style="font-size: 12px; color: #a0a0c0;">Display your current location on map</p>
+            </div>
+            <div class="switch active" onclick="this.classList.toggle('active')"></div>
+          </div>
+          <div class="toggle">
+            <div>
+              <span class="toggle-label">🎥 3D Buildings</span>
+              <p style="font-size: 12px; color: #a0a0c0;">Show 3D building models on map</p>
+            </div>
+            <div class="switch" onclick="this.classList.toggle('active')"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <h3>🔒 Security Settings</h3>
+        <div class="card">
+          <div class="form-group">
+            <label>Change Password</label>
+            <input type="password" placeholder="Current password">
+            <input type="password" placeholder="New password" style="margin-top: 8px;">
+            <input type="password" placeholder="Confirm new password" style="margin-top: 8px;">
+          </div>
+          <div class="toggle">
+            <div>
+              <span class="toggle-label">🔐 Two-Factor Authentication</span>
+              <p style="font-size: 12px; color: #a0a0c0;">Add extra security to your account</p>
+            </div>
+            <div class="switch active" onclick="this.classList.toggle('active')"></div>
+          </div>
+          <div class="toggle">
+            <div>
+              <span class="toggle-label">📱 Device Verification</span>
+              <p style="font-size: 12px; color: #a0a0c0;">Verify new devices before allowing access</p>
+            </div>
+            <div class="switch active" onclick="this.classList.toggle('active')"></div>
+          </div>
+          <button class="btn btn-danger" style="margin-top: 16px;" onclick="showToast('Password changed')">Update Password</button>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <h3>⚠️ Danger Zone</h3>
+        <div class="card" style="border: 1px solid #e74c3c;">
+          <div class="toggle">
+            <div>
+              <span class="toggle-label">🚫 Pause All Sharing</span>
+              <p style="font-size: 12px; color: #a0a0c0;">Temporarily stop all active sharing sessions</p>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="showToast('All sharing paused')">Pause All</button>
+          </div>
+          <div class="toggle">
+            <div>
+              <span class="toggle-label">🗑️ Delete All Data</span>
+              <p style="font-size: 12px; color: #a0a0c0;">Permanently delete all your location data</p>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="if(confirm('Are you sure? This cannot be undone.')) showToast('Data deletion initiated')">Delete</button>
+          </div>
+          <div class="toggle">
+            <div>
+              <span class="toggle-label">❌ Delete Account</span>
+              <p style="font-size: 12px; color: #a0a0c0;">Permanently delete your account and all data</p>
+            </div>
+            <button class="btn btn-danger btn-sm" onclick="if(confirm('Are you sure? This cannot be undone.')) showToast('Account deletion initiated')">Delete Account</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modals -->
+  <div id="shareModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>🔗 New Sharing Session</h2>
+        <span class="close-modal" onclick="closeModal('shareModal')">×</span>
+      </div>
+      <div class="form-group">
+        <label>Recipient</label>
+        <select>
+          <option>Select a contact...</option>
+          <option>John Doe (john@example.com)</option>
+          <option>Sarah Smith (sarah@example.com)</option>
+          <option>Mike Johnson (mike@example.com)</option>
+          <option>Emily Davis (emily@example.com)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Duration</label>
+        <select>
+          <option>1 hour</option>
+          <option selected>2 hours</option>
+          <option>4 hours</option>
+          <option>8 hours</option>
+          <option>24 hours</option>
+          <option>Custom...</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Start Time</label>
+        <select>
+          <option selected>Now</option>
+          <option>Schedule for later...</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Blur Radius</label>
+        <select>
+          <option selected>Exact location (0m)</option>
+          <option>~100m radius</option>
+          <option>~500m radius</option>
+          <option>~1km radius</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Permissions</label>
+        <div style="display: flex; gap: 12px; margin-top: 8px;">
+          <label style="display: flex; align-items: center; gap: 8px;">
+            <input type="checkbox" checked> View location
+          </label>
+          <label style="display: flex; align-items: center; gap: 8px;">
+            <input type="checkbox"> View history
+          </label>
+          <label style="display: flex; align-items: center; gap: 8px;">
+            <input type="checkbox"> Get alerts
+          </label>
+        </div>
+      </div>
+      <div style="display: flex; gap: 12px; margin-top: 20px;">
+        <button class="btn" onclick="closeModal('shareModal'); showToast('Sharing request sent!')">Send Request</button>
+        <button class="btn btn-outline" onclick="closeModal('shareModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="placeModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>📌 Add New Place</h2>
+        <span class="close-modal" onclick="closeModal('placeModal')">×</span>
+      </div>
+      <div class="form-group">
+        <label>Place Name</label>
+        <input type="text" placeholder="e.g., Home, Office, Gym...">
+      </div>
+      <div class="form-group">
+        <label>Place Type</label>
+        <select>
+          <option>🏠 Home</option>
+          <option>🏢 Work</option>
+          <option>🏋️ Gym</option>
+          <option>☕ Cafe</option>
+          <option>🛒 Store</option>
+          <option>📍 Custom</option>
+        </select>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="form-group">
+          <label>Latitude</label>
+          <input type="text" placeholder="51.5074">
+        </div>
+        <div class="form-group">
+          <label>Longitude</label>
+          <input type="text" placeholder="-0.1278">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Geofence Radius (meters)</label>
+        <input type="number" value="100">
+      </div>
+      <div class="form-group">
+        <label>Alerts</label>
+        <div style="display: flex; gap: 12px; margin-top: 8px;">
+          <label style="display: flex; align-items: center; gap: 8px;">
+            <input type="checkbox" checked> On enter
+          </label>
+          <label style="display: flex; align-items: center; gap: 8px;">
+            <input type="checkbox" checked> On exit
+          </label>
+        </div>
+      </div>
+      <div style="display: flex; gap: 12px; margin-top: 20px;">
+        <button class="btn" onclick="closeModal('placeModal'); showToast('Place added successfully!')">Save Place</button>
+        <button class="btn btn-outline" onclick="closeModal('placeModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="passModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>🎫 Generate Temporary Pass</h2>
+        <span class="close-modal" onclick="closeModal('passModal')">×</span>
+      </div>
+      <div class="form-group">
+        <label>Pass Duration</label>
+        <select>
+          <option>15 minutes</option>
+          <option selected>1 hour</option>
+          <option>2 hours</option>
+          <option>4 hours</option>
+          <option>24 hours</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Max Uses</label>
+        <input type="number" value="1" min="1" max="10">
+      </div>
+      <div class="form-group">
+        <label>Blur Radius</label>
+        <select>
+          <option selected>Exact location (0m)</option>
+          <option>~100m radius</option>
+          <option>~500m radius</option>
+        </select>
+      </div>
+      <div style="display: flex; gap: 12px; margin-top: 20px;">
+        <button class="btn" onclick="closeModal('passModal'); showToast('Temporary pass generated! Token: pass_12345')">Generate Pass</button>
+        <button class="btn btn-outline" onclick="closeModal('passModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    function showPage(pageId) {
+      // Hide all pages
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      // Show selected page
+      document.getElementById('page-' + pageId).classList.add('active');
+      // Update nav
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      event.target.closest('.nav-item').classList.add('active');
+      // Scroll to top
+      window.scrollTo(0, 0);
+    }
+
+    function openModal(modalId) {
+      document.getElementById(modalId).classList.add('active');
+    }
+
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.remove('active');
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('active');
+      setTimeout(() => toast.classList.remove('active'), 3000);
+    }
+
+    // Close modal on background click
+    document.querySelectorAll('.modal').forEach(modal => {
+      modal.addEventListener('click', function(e) {
+        if (e.target === this) closeModal(this.id);
+      });
+    });
+
+    console.log('LocShare Demo loaded - Full Interactive Version');
+  </script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+node_modules/
+dist/
+.env
+*.log
+*.tgz
+
+# Build outputs
+web/build/
+web/node_modules/
+backend/node_modules/
+mobile/node_modules/
+mobile/.expo/
+
+# Database
+*.db
+*.db-journal
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+
+# Dependencies
+package-lock.json
+yarn.lock
+pnpm-lock.yaml

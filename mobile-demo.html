@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>LocShare Mobile App Demo</title>
+  <style>
+    * { margin:0; padding:0; box-sizing: border-box; }
+    body { 
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    
+    /* Phone Frame */
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      background: #0f0f1a;
+      border-radius: 40px;
+      overflow: hidden;
+      border: 8px solid #1a1a2e;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+      position: relative;
+    }
+    
+    /* Status Bar */
+    .status-bar {
+      height: 44px;
+      background: #1a1a2e;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 24px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #e0e0e0;
+      border-bottom: 1px solid #2a2a4a;
+    }
+    .time { font-weight: 700; }
+    .status-icons { display: flex; gap: 6px; align-items: center; }
+    
+    /* Content Area */
+    .phone-content {
+      height: calc(100% - 44px - 83px);
+      overflow-y: auto;
+      padding: 16px;
+    }
+    .phone-content::-webkit-scrollbar { display: none; }
+    
+    /* Header */
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding: 8px 0;
+    }
+    .app-title { font-size: 28px; font-weight: 700; color: #667eea; }
+    .header-icons { display: flex; gap: 16px; font-size: 20px; }
+    
+    /* Quick Actions */
+    .quick-actions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .quick-action {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 8px;
+      background: #1a1a2e;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .quick-action:hover { background: #2a2a4a; }
+    .quick-action-icon { font-size: 24px; }
+    .quick-action-label { font-size: 11px; color: #a0a0c0; text-align: center; }
+    
+    /* Section */
+    .section { margin-bottom: 24px; }
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .section-title { font-size: 18px; font-weight: 600; }
+    .see-all { font-size: 14px; color: #667eea; cursor: pointer; }
+    
+    /* Cards */
+    .card {
+      background: #1a1a2e;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      border: 1px solid #2a2a4a;
+    }
+    
+    /* Share Item */
+    .share-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .share-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .share-info { flex: 1; }
+    .share-name { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+    .share-detail { font-size: 13px; color: #a0a0c0; }
+    .share-status { padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+    .share-status.active { background: rgba(46, 204, 113, 0.2); color: #2ecc71; }
+    .share-status.paused { background: rgba(52, 152, 219, 0.2); color: #3498db; }
+    
+    /* Map Preview */
+    .map-preview {
+      width: 100%;
+      height: 200px;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      border: 1px solid #2a2a4a;
+      position: relative;
+      overflow: hidden;
+    }
+    .map-preview::before {
+      content: '';
+      position: absolute;
+      width: 200%;
+      height: 200%;
+      background: repeating-linear-gradient(0deg, transparent, transparent 20px, rgba(102, 126, 234, 0.05) 20px, rgba(102, 126, 234, 0.05) 21px),
+                  repeating-linear-gradient(90deg, transparent, transparent 20px, rgba(102, 126, 234, 0.05) 20px, rgba(102, 126, 234, 0.05) 21px);
+    }
+    
+    /* Place Item */
+    .place-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: #0f0f1a;
+      border-radius: 12px;
+      margin-bottom: 8px;
+    }
+    .place-icon { font-size: 28px; }
+    .place-info { flex: 1; }
+    .place-name { font-size: 15px; font-weight: 600; }
+    .place-detail { font-size: 12px; color: #a0a0c0; }
+    
+    /* Notification */
+    .notification-item {
+      display: flex;
+      gap: 12px;
+      padding: 12px;
+      background: #0f0f1a;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      border-left: 3px solid #667eea;
+    }
+    .notification-item.unread { border-left-color: #667eea; }
+    .notification-item.read { border-left-color: #2a2a4a; opacity: 0.7; }
+    .notification-icon { font-size: 20px; }
+    .notification-content { flex: 1; }
+    .notification-text { font-size: 14px; margin-bottom: 4px; }
+    .notification-time { font-size: 12px; color: #a0a0c0; }
+    
+    /* Toggle */
+    .toggle-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #2a2a4a;
+    }
+    .toggle-item:last-child { border-bottom: none; }
+    .toggle-label { font-size: 15px; }
+    .toggle-switch {
+      width: 48px;
+      height: 24px;
+      background: #2a2a4a;
+      border-radius: 12px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    .toggle-switch.active { background: #667eea; }
+    .toggle-switch::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      background: white;
+      border-radius: 50%;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.3s;
+    }
+    .toggle-switch.active::after { transform: translateX(24px); }
+    
+    /* Button */
+    .btn {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 14px 24px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 8px;
+    }
+    
+    /* Bottom Tabs */
+    .bottom-tabs {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 83px;
+      background: #1a1a2e;
+      border-top: 1px solid #2a2a4a;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      padding-top: 8px;
+    }
+    .tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      color: #a0a0c0;
+      font-size: 10px;
+      transition: color 0.2s;
+    }
+    .tab.active { color: #667eea; }
+    .tab-icon { font-size: 24px; }
+    .tab-label { font-weight: 600; }
+    
+    /* Pages */
+    .page { display: none; }
+    .page.active { display: block; }
+    
+    /* Map Full View */
+    .map-full {
+      width: 100%;
+      height: 500px;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      border: 1px solid #2a2a4a;
+      position: relative;
+    }
+    
+    /* Profile */
+    .profile-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .profile-avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: 700;
+      margin: 0 auto 12px;
+    }
+    .profile-name { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+    .profile-email { font-size: 14px; color: #a0a0c0; }
+    
+    /* Settings */
+    .settings-group { margin-bottom: 24px; }
+    .settings-group-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: #667eea;
+    }
+    
+    /* Info text */
+    .info-text { font-size: 13px; color: #a0a0c0; margin-top: 4px; }
+    
+    /* Color classes */
+    .text-green { color: #2ecc71; }
+    .text-red { color: #e74c3c; }
+    .text-yellow { color: #f39c12; }
+    .text-blue { color: #3498db; }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <div class="status-bar">
+      <span class="time">9:41</span>
+      <div class="status-icons">
+        <span>📶</span>
+        <span>📡</span>
+        <span>🔋</span>
+      </div>
+    </div>
+    
+    <div class="phone-content">
+      <!-- Dashboard Page -->
+      <div id="mobile-page-dashboard" class="page active">
+        <div class="app-header">
+          <div class="app-title">📍 LocShare</div>
+          <div class="header-icons">
+            <span onclick="showMobilePage('notifications')">🔔</span>
+            <span onclick="showMobilePage('profile')">👤</span>
+          </div>
+        </div>
+        
+        <div class="quick-actions">
+          <div class="quick-action" onclick="showMobilePage('sharing')">
+            <span class="quick-action-icon">🔗</span>
+            <span class="quick-action-label">New Share</span>
+          </div>
+          <div class="quick-action" onclick="showMobilePage('places')">
+            <span class="quick-action-icon">📌</span>
+            <span class="quick-action-label">Places</span>
+          </div>
+          <div class="quick-action" onclick="showMobilePage('map')">
+            <span class="quick-action-icon">🗺️</span>
+            <span class="quick-action-label">Map</span>
+          </div>
+          <div class="quick-action" onclick="showToast('Emergency alert sent!')">
+            <span class="quick-action-icon">🚨</span>
+            <span class="quick-action-label">Emergency</span>
+          </div>
+        </div>
+        
+        <div class="map-preview">
+          <div style="text-align: center; z-index: 1;">
+            <p style="color: #a0a0c0; font-size: 14px;">📍 3 Active Sessions</p>
+          </div>
+        </div>
+        
+        <div class="section">
+          <div class="section-header">
+            <h3 class="section-title">Active Shares</h3>
+            <span class="see-all" onclick="showMobilePage('sharing')">See All</span>
+          </div>
+          
+          <div class="card">
+            <div class="share-item">
+              <div class="share-avatar">J</div>
+              <div class="share-info">
+                <div class="share-name">John Doe</div>
+                <div class="share-detail">📍 Home • 2 min ago</div>
+              </div>
+              <span class="share-status active">Active</span>
+            </div>
+          </div>
+          
+          <div class="card">
+            <div class="share-item">
+              <div class="share-avatar">S</div>
+              <div class="share-info">
+                <div class="share-name">Sarah Smith</div>
+                <div class="share-detail">⏸️ Paused • Office</div>
+              </div>
+              <span class="share-status paused">Paused</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="section">
+          <div class="section-header">
+            <h3 class="section-title">Recent Places</h3>
+            <span class="see-all" onclick="showMobilePage('places')">See All</span>
+          </div>
+          
+          <div class="place-item">
+            <span class="place-icon">🏠</span>
+            <div class="place-info">
+              <div class="place-name">Home</div>
+              <div class="place-detail">51.5074, -0.1278</div>
+            </div>
+            <span style="color: #2ecc71; font-size: 12px;">●</span>
+          </div>
+          
+          <div class="place-item">
+            <span class="place-icon">🏢</span>
+            <div class="place-info">
+              <div class="place-name">Office</div>
+              <div class="place-detail">51.5155, -0.1425</div>
+            </div>
+            <span style="color: #3498db; font-size: 12px;">●</span>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Map Page -->
+      <div id="mobile-page-map" class="page">
+        <div class="app-header">
+          <div class="app-title">🗺️ Live Map</div>
+          <div class="header-icons">
+            <span onclick="showToast('Center on me')">📍</span>
+          </div>
+        </div>
+        
+        <div class="map-full">
+          <div style="text-align: center; z-index: 1;">
+            <h3 style="margin-bottom: 12px;">Interactive Map</h3>
+            <p style="color: #a0a0c0; font-size: 14px;">🟢 John - Home</p>
+            <p style="color: #a0a0c0; font-size: 14px;">🟡 Sarah - Office</p>
+            <p style="color: #a0a0c0; font-size: 14px;">🔴 Mike - Gym</p>
+          </div>
+        </div>
+        
+        <div class="section">
+          <h3 class="section-title">Active Sessions</h3>
+          
+          <div class="card" style="padding: 12px;">
+            <div class="share-item">
+              <div class="share-avatar" style="width: 36px; height: 36px; font-size: 16px;">J</div>
+              <div class="share-info">
+                <div class="share-name" style="font-size: 14px;">John Doe</div>
+                <div class="share-detail">Home • 2 min ago</div>
+              </div>
+              <button class="btn" style="width: auto; padding: 8px 16px; font-size: 13px;">Track</button>
+            </div>
+          </div>
+          
+          <div class="card" style="padding: 12px;">
+            <div class="share-item">
+              <div class="share-avatar" style="width: 36px; height: 36px; font-size: 16px; background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);">S</div>
+              <div class="share-info">
+                <div class="share-name" style="font-size: 14px;">Sarah Smith</div>
+                <div class="share-detail">Office • 15 min ago</div>
+              </div>
+              <button class="btn" style="width: auto; padding: 8px 16px; font-size: 13px;">Track</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Sharing Page -->
+      <div id="mobile-page-sharing" class="page">
+        <div class="app-header">
+          <div class="app-title">🔗 Sharing</div>
+          <div class="header-icons">
+            <span onclick="showToast('New share created!')">➕</span>
+          </div>
+        </div>
+        
+        <div class="card">
+          <h3 style="margin-bottom: 12px;">Outgoing</h3>
+          
+          <div class="share-item" style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #2a2a4a;">
+            <div class="share-avatar">J</div>
+            <div class="share-info">
+              <div class="share-name">John Doe</div>
+              <div class="share-detail">2 hrs left • Home</div>
+            </div>
+            <span class="share-status active">Active</span>
+          </div>
+          
+          <div class="share-item" style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #2a2a4a;">
+            <div class="share-avatar" style="background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);">S</div>
+            <div class="share-info">
+              <div class="share-name">Sarah Smith</div>
+              <div class="share-detail">5 hrs left • Paused</div>
+            </div>
+            <span class="share-status paused">Paused</span>
+          </div>
+          
+          <button class="btn" style="margin-top: 8px;" onclick="showToast('New share created!')">+ New Share</button>
+        </div>
+        
+        <div class="card">
+          <h3 style="margin-bottom: 12px;">Incoming</h3>
+          
+          <div class="share-item">
+            <div class="share-avatar" style="background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);">M</div>
+            <div class="share-info">
+              <div class="share-name">Mike Johnson</div>
+              <div class="share-detail">3 hrs left • Gym</div>
+            </div>
+            <span class="share-status active">Active</span>
+          </div>
+        </div>
+        
+        <div class="card">
+          <h3 style="margin-bottom: 12px;">Pending Requests</h3>
+          
+          <div class="share-item">
+            <div class="share-avatar" style="background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);">E</div>
+            <div class="share-info">
+              <div class="share-name">Emily Davis</div>
+              <div class="share-detail">Wants to share • 2 hrs</div>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn" style="width: auto; padding: 6px 12px; font-size: 12px; background: #2ecc71;">✓</button>
+              <button class="btn" style="width: auto; padding: 6px 12px; font-size: 12px; background: #e74c3c;">✗</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Places Page -->
+      <div id="mobile-page-places" class="page">
+        <div class="app-header">
+          <div class="app-title">📌 Places</div>
+          <div class="header-icons">
+            <span onclick="showToast('Place added!')">➕</span>
+          </div>
+        </div>
+        
+        <div class="place-item">
+          <span class="place-icon">🏠</span>
+          <div class="place-info">
+            <div class="place-name">Home</div>
+            <div class="place-detail">51.5074, -0.1278 • 100m radius</div>
+          </div>
+          <span class="text-green">●</span>
+        </div>
+        
+        <div class="place-item">
+          <span class="place-icon">🏢</span>
+          <div class="place-info">
+            <div class="place-name">Office</div>
+            <div class="place-detail">51.5155, -0.1425 • 200m radius</div>
+          </div>
+          <span class="text-blue">●</span>
+        </div>
+        
+        <div class="place-item">
+          <span class="place-icon">🏋️</span>
+          <div class="place-info">
+            <div class="place-name">Gym</div>
+            <div class="place-detail">51.5200, -0.1300 • 150m radius</div>
+          </div>
+          <span class="text-yellow">●</span>
+        </div>
+        
+        <div class="place-item">
+          <span class="place-icon">☕</span>
+          <div class="place-info">
+            <div class="place-name">Favorite Cafe</div>
+            <div class="place-detail">51.5120, -0.1350 • 50m radius</div>
+          </div>
+          <span class="text-green">●</span>
+        </div>
+        
+        <button class="btn" onclick="showToast('Place added!')">+ Add New Place</button>
+        
+        <div class="card" style="margin-top: 16px;">
+          <h3 style="margin-bottom: 12px;">Geofence Alerts</h3>
+          <div class="toggle-item">
+            <span class="toggle-label">🏠 Home Alert</span>
+            <div class="toggle-switch active" onclick="this.classList.toggle('active')"></div>
+          </div>
+          <div class="toggle-item">
+            <span class="toggle-label">🏢 Office Alert</span>
+            <div class="toggle-switch active" onclick="this.classList.toggle('active')"></div>
+          </div>
+          <div class="toggle-item">
+            <span class="toggle-label">🏋️ Gym Alert</span>
+            <div class="toggle-switch" onclick="this.classList.toggle('active')"></div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Notifications Page -->
+      <div id="mobile-page-notifications" class="page">
+        <div class="app-header">
+          <div class="app-title">🔔 Notifications</div>
+          <div class="header-icons">
+            <span onclick="showToast('All marked as read')">✓</span>
+          </div>
+        </div>
+        
+        <div class="notification-item unread">
+          <span class="notification-icon">⚠️</span>
+          <div class="notification-content">
+            <div class="notification-text"><strong>Geofence Alert</strong> - John entered "Home"</div>
+            <div class="notification-time">2 minutes ago</div>
+          </div>
+        </div>
+        
+        <div class="notification-item unread">
+          <span class="notification-icon">✅</span>
+          <div class="notification-content">
+            <div class="notification-text"><strong>Sharing Started</strong> - Sarah started sharing</div>
+            <div class="notification-time">15 minutes ago</div>
+          </div>
+        </div>
+        
+        <div class="notification-item unread">
+          <span class="notification-icon">📍</span>
+          <div class="notification-content">
+            <div class="notification-text"><strong>Location Update</strong> - Mike is at Gym</div>
+            <div class="notification-time">1 hour ago</div>
+          </div>
+        </div>
+        
+        <div class="notification-item read">
+          <span class="notification-icon">⏸️</span>
+          <div class="notification-content">
+            <div class="notification-text">You paused sharing with Sarah</div>
+            <div class="notification-time">2 hours ago</div>
+          </div>
+        </div>
+        
+        <div class="notification-item read">
+          <span class="notification-icon">🚫</span>
+          <div class="notification-content">
+            <div class="notification-text">Emily's request was denied</div>
+            <div class="notification-time">3 hours ago</div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Profile Page -->
+      <div id="mobile-page-profile" class="page">
+        <div class="app-header">
+          <div class="app-title">👤 Profile</div>
+          <div class="header-icons">
+            <span onclick="showMobilePage('settings')">⚙️</span>
+          </div>
+        </div>
+        
+        <div class="profile-header">
+          <div class="profile-avatar">D</div>
+          <div class="profile-name">Demo User</div>
+          <div class="profile-email">demo@locshare.com</div>
+        </div>
+        
+        <div class="card">
+          <h3 style="margin-bottom: 16px;">Statistics</h3>
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
+            <div style="text-align: center; padding: 12px; background: #0f0f1a; border-radius: 8px;">
+              <div style="font-size: 24px; font-weight: 700; color: #667eea;">47</div>
+              <div style="font-size: 12px; color: #a0a0c0;">Total Shares</div>
+            </div>
+            <div style="text-align: center; padding: 12px; background: #0f0f1a; border-radius: 8px;">
+              <div style="font-size: 24px; font-weight: 700; color: #2ecc71;">3</div>
+              <div style="font-size: 12px; color: #a0a0c0;">Active Now</div>
+            </div>
+            <div style="text-align: center; padding: 12px; background: #0f0f1a; border-radius: 8px;">
+              <div style="font-size: 24px; font-weight: 700; color: #f39c12;">5</div>
+              <div style="font-size: 12px; color: #a0a0c0;">Saved Places</div>
+            </div>
+            <div style="text-align: center; padding: 12px; background: #0f0f1a; border-radius: 8px;">
+              <div style="font-size: 24px; font-weight: 700; color: #e74c3c;">100%</div>
+              <div style="font-size: 12px; color: #a0a0c0;">Privacy Score</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="card">
+          <h3 style="margin-bottom: 12px;">Connected Devices</h3>
+          <div class="share-item">
+            <div class="share-avatar" style="width: 36px; height: 36px; font-size: 14px;">📱</div>
+            <div class="share-info">
+              <div class="share-name" style="font-size: 14px;">iPhone 15 Pro</div>
+              <div class="share-detail">Active • iOS 17.2</div>
+            </div>
+            <span class="share-status active">●</span>
+          </div>
+        </div>
+        
+        <button class="btn" onclick="showToast('Logged out!')" style="background: #e74c3c;">Log Out</button>
+      </div>
+      
+      <!-- Settings Page -->
+      <div id="mobile-page-settings" class="page">
+        <div class="app-header">
+          <div class="app-title">⚙️ Settings</div>
+        </div>
+        
+        <div class="settings-group">
+          <div class="settings-group-title">🔐 Privacy</div>
+          
+          <div class="toggle-item">
+            <span class="toggle-label">📍 Location Sharing</span>
+            <div class="toggle-switch active" onclick="this.classList.toggle('active')"></div>
+          </div>
+          <div class="toggle-item">
+            <span class="toggle-label">🔒 Blur Location</span>
+            <div class="toggle-switch" onclick="this.classList.toggle('active')"></div>
+          </div>
+          <div class="toggle-item">
+            <span class="toggle-label">📊 Audit Logging</span>
+            <div class="toggle-switch active" onclick="this.classList.toggle('active')"></div>
+          </div>
+        </div>
+        
+        <div class="settings-group">
+          <div class="settings-group-title">🔔 Notifications</div>
+          
+          <div class="toggle-item">
+            <span class="toggle-label">⚠️ Geofence Alerts</span>
+            <div class="toggle-switch active" onclick="this.classList.toggle('active')"></div>
+          </div>
+          <div class="toggle-item">
+            <span class="toggle-label">📍 Location Updates</span>
+            <div class="toggle-switch active" onclick="this.classList.toggle('active')"></div>
+          </div>
+          <div class="toggle-item">
+            <span class="toggle-label">📱 Push Notifications</span>
+            <div class="toggle-switch active" onclick="this.classList.toggle('active')"></div>
+          </div>
+        </div>
+        
+        <div class="settings-group">
+          <div class="settings-group-title">🔒 Security</div>
+          
+          <div class="toggle-item">
+            <span class="toggle-label">🔐 Two-Factor Auth</span>
+            <div class="toggle-switch active" onclick="this.classList.toggle('active')"></div>
+          </div>
+          <div class="toggle-item">
+            <span class="toggle-label">📱 Device Verification</span>
+            <div class="toggle-switch active" onclick="this.classList.toggle('active')"></div>
+          </div>
+        </div>
+        
+        <button class="btn" style="background: #e74c3c; margin-top: 16px;" onclick="if(confirm('Delete account?')) showToast('Account deleted')">Delete Account</button>
+      </div>
+    </div>
+    
+    <!-- Bottom Tabs -->
+    <div class="bottom-tabs">
+      <div class="tab active" onclick="showMobilePage('dashboard')">
+        <span class="tab-icon">📊</span>
+        <span class="tab-label">Dashboard</span>
+      </div>
+      <div class="tab" onclick="showMobilePage('map')">
+        <span class="tab-icon">🗺️</span>
+        <span class="tab-label">Map</span>
+      </div>
+      <div class="tab" onclick="showMobilePage('sharing')">
+        <span class="tab-icon">🔗</span>
+        <span class="tab-label">Sharing</span>
+      </div>
+      <div class="tab" onclick="showMobilePage('places')">
+        <span class="tab-icon">📌</span>
+        <span class="tab-label">Places</span>
+      </div>
+      <div class="tab" onclick="showMobilePage('profile')">
+        <span class="tab-icon">👤</span>
+        <span class="tab-label">Profile</span>
+      </div>
+    </div>
+  </div>
+  
+  <div id="toast" style="position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #2ecc71; color: white; padding: 12px 24px; border-radius: 8px; display: none; z-index: 2000; font-weight: 600;"></div>
+  
+  <script>
+    function showMobilePage(pageId) {
+      // Hide all pages
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      // Show selected page
+      document.getElementById('mobile-page-' + pageId).classList.add('active');
+      // Update tabs
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      event.target.closest('.tab').classList.add('active');
+      // Scroll to top
+      document.querySelector('.phone-content').scrollTop = 0;
+    }
+    
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.style.display = 'block';
+      setTimeout(() => toast.style.display = 'none', 3000);
+    }
+    
+    console.log('LocShare Mobile Demo loaded');
+  </script>
+</body>
+</html>
